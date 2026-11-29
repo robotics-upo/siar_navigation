@@ -142,7 +142,7 @@ NodeState RRT::getSampleState(int iteration)
   if (samp_goal_rate > 0 && iteration % samp_goal_rate == 0) {
     return goal_node.st;
   }
-  return getRandomState(max_x, min_x, max_y, min_y, max_yaw, min_yaw);
+  return getRandomState();
 }
 
 

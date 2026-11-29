@@ -208,7 +208,8 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   tree1Marker.pose.orientation.w = 1.0;
   tree1Marker.id = 0;
   tree1Marker.type = visualization_msgs::Marker::POINTS;
-  tree1Marker.scale.x = 0.05;
+  tree1Marker.scale.x = 0.1;
+  tree1Marker.scale.y = 0.1;
   // visualization_msgs::Marker::_color_type color;
   tree1Marker.action = visualization_msgs::Marker::ADD;
   tree1Marker.color.b=1.0;

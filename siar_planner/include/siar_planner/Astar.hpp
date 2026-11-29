@@ -35,6 +35,11 @@ public:
   std::string getFrameID() const { return map_.header.frame_id; }
   double getDeltaT() const { return delta_t_; }
 
+  void setMap(const nav_msgs::OccupancyGrid& map) {
+    map_ = map;
+    map_init_ = true;
+  }
+
 protected:
   void mapCallback(const nav_msgs::OccupancyGridConstPtr& msg);
   int addNode(int cell_id, const NodeState& state);

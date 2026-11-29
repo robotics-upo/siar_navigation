@@ -24,7 +24,7 @@ public:
 
   SiarModel &getModel() {return m;}
 
-  virtual visualization_msgs::MarkerArray getPathMarker(const std::list< RRTNode >& path, int skip = 20);
+  virtual visualization_msgs::MarkerArray getPathMarker(const std::list< RRTNode >& path, int skip = 5);
   
   virtual visualization_msgs::Marker getGraphMarker() = 0;
   
@@ -35,8 +35,10 @@ public:
   RRTNode goal_node, start_node;
   std::list<NodeState> randomTree;
   visualization_msgs::Marker randomTreeMarker(const std::list< NodeState > randomTree);
-  bool resetMarker(bool &reset);
-  bool clean;
+
+  inline void resetMarker() {
+      randomMarker.points.clear();
+  }
   
 protected:
   virtual void clear() = 0;
@@ -45,7 +47,10 @@ protected:
   bool got_to_goal = false;
   
   //new functions
-  NodeState getRandomState(double max_x, double max_y, double max_yaw, double min_x, double min_y, double min_yaw);
+  NodeState getRandomState();
+
+  void initMarker();
+
   virtual std::list<RRTNode> getPath() = 0;
     
   int K, n_iter, n_rounds, num_delete_parents;
@@ -159,24 +164,19 @@ Planner::Planner(ros::NodeHandle &nh, ros::NodeHandle &pnh):m(nh, pnh), gen(rd()
 
   random_pub = nh.advertise<visualization_msgs::Marker>("random_marker", 2, true);
 
-}
-
-
-bool Planner::resetMarker(bool &reset){
-    clean = reset;
-return clean;
-}
-
-
-NodeState Planner::getRandomState(double max_x, double min_x, double max_y, double min_y, double max_yaw, double min_yaw) {
-
-  if (clean ){
-    // ROS_ERROR ("INGRESO A CLEAN");
-    randomMarker.points.clear();
-    bool clean = false; 
-    resetMarker(clean);
+  ROS_INFO("Waiting for map initialization");
+  while (!m.isInit() && ros::ok()){ 
+    ros::spinOnce();
+    sleep(1);
   }
+  m.getWorldLimits(min_x, max_x, min_y, max_y);
+  ROS_INFO("World limits: x:[%f, %f]\t y:[%f, %f]", min_x, max_x, min_y, max_y);
+  ROS_INFO("Map initialized");
 
+  initMarker();
+}
+
+void Planner::initMarker() {
   randomMarker.header.frame_id = this->m.getFrameID();
   randomMarker.header.stamp = ros::Time::now();
   randomMarker.pose.orientation.w = 1.0;
@@ -191,32 +191,24 @@ NodeState Planner::getRandomState(double max_x, double min_x, double max_y, doub
   randomMarker.color.a=1.0;
   randomMarker.color.g=1.0;
   randomMarker.color.r=0.2;
+}
 
+NodeState Planner::getRandomState() {
   NodeState randomState;
   int index;
    for (int i = 0; i < n_iter; i++){
     randomState.state.resize(3);
-    randomState.state[0] = (dis(gen) * (max_x-min_x)) + min_x;  //set random value for each state varible
+    randomState.state[0] = (dis(gen) * (max_x-min_x)) + min_x;  //set random value for each state variable
     randomState.state[1] = (dis(gen) * (max_y-min_y)) + min_y;
     randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
 
-    // index = m.m_ce.point2index(randomState.state[0], randomState.state[1]);  
-
-    // if (m.m_world.data[index] == 127){
-    //   continue;
-    // }
-
-    if (m.isCollision(randomState))
-      continue;
-
-    else{
+    if (!m.isCollision(randomState)) {
       randomTree.push_back(randomState);
       ptrandom.x = randomState.state[0];
       ptrandom.y = randomState.state[1];
       randomMarker.points.push_back(ptrandom);
       randomMarker.lifetime = ros::Duration(0);
       random_pub.publish(randomMarker);
-      // randomMarker.lifetime= ros::Duration(3);  
       return randomState;
     }
   }
@@ -247,7 +239,7 @@ visualization_msgs::MarkerArray Planner::getPathMarker(const std::list< RRTNode 
         m_aux.color.a=1.0;
         m_aux.color.g=0.2;
         m_aux.color.r=0.2;
-        m_aux.lifetime = ros::Duration(2);
+        m_aux.lifetime = ros::Duration(0);
         ret.markers.push_back(m_aux);
       }
     }

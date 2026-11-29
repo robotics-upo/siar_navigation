@@ -48,8 +48,14 @@ double AStarGuidedRRTStar::resolve(
   clear();
 
   if (!a_star_.isInit()) {
-    ROS_ERROR("AStarGuidedRRTStar::resolve: A* map model is not initialized");
-    return -2.0;
+    if (m.isInit()) {
+      a_star_.setMap(m.getMap());
+    } else {
+      ROS_ERROR("AStarGuidedRRTStar::resolve: both A* and RRTStar map models are not initialized");
+      ROS_ERROR("AStarGuidedRRTStar::resolve: A* map model is not initialized");
+    
+      return -2.0;
+    }
   }
 
   std::list<AStarNode> astar_path;

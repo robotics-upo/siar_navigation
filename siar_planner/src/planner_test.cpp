@@ -99,8 +99,7 @@ int main(int argc, char** argv){
 
     ROS_INFO("Test number: %d", cont);
     ros::Time t = ros::Time::now();
-    bool clean=true;      // To clean RandomMarkers
-    planner->resetMarker(clean); // To clean RandomMarkers
+    planner->resetMarker(); // To clean RandomMarkers
     path.clear();
     double cost = planner->resolve(init, goal, path);
     ros::Time t1 = ros::Time::now();
@@ -127,7 +126,7 @@ int main(int argc, char** argv){
         <<std::endl;
     } 
     else {
-        std::cout << "Couldn't be open the output file" << std::endl;
+        std::cout << "Couldn't open the output file" << std::endl;
     }
   }
   ofs.close();

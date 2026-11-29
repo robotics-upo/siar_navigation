@@ -41,6 +41,8 @@ public:
       return m_world.header.frame_id;
     }
   }
+
+  inline nav_msgs::OccupancyGrid getMap() const {return m_world;}
   
   visualization_msgs::Marker getMarker(NodeState &st, int id = 0); 
   
@@ -50,12 +52,6 @@ public:
     return ret_val;
   }
 
-  
-  inline double getMinWheel() const {
-//     return m_ce.getMinWheel();
-    return -1.0;
-  }
-  
   inline void decreaseWheels(double decrement, double last_wheel) {
     double m_w = m_ce.getMinWheelLeft() - decrement; // Decrease the minimum allowed wheel on the floor 
   }
@@ -225,6 +221,12 @@ public:
   siar_controller::CommandEvaluator m_ce;
   nav_msgs::OccupancyGrid m_world;
 
+  inline void getWorldLimits(double &x_min, double &x_max, double &y_min, double &y_max) const {
+    x_min = m_world.info.origin.position.x;
+    y_min = m_world.info.origin.position.y;
+    x_max = x_min + m_world.info.width * m_world.info.resolution;
+    y_max = y_min + m_world.info.height * m_world.info.resolution;
+  }
 
 protected:
   // nav_msgs::OccupancyGrid m_world;
@@ -262,7 +264,6 @@ void SiarModel::occupancyGridCallback(nav_msgs::OccupancyGridConstPtr msg)
   map_init = true;
   m_world = *msg;
   m_ce.initializeFootprint(*msg);
-  
 }
 
 double SiarModel::integrate(NodeState& st, geometry_msgs::Twist& cmd, double T)

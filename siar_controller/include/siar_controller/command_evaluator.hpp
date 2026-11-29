@@ -77,22 +77,6 @@ namespace siar_controller {
       m_w_safe = orig_m_w_safe;
     }
 
-    inline void setMinWheelLeft(double new_min_w_l) {
-      min_wheel_left = new_min_w_l;
-    }
-
-    inline void setMinWheelRight(double new_min_w_r) {
-      min_wheel_right = new_min_w_r;
-    }
-
-    inline double getMinWheelLeft() const {
-      return min_wheel_left;
-    }
-
-    inline double getMinWheelRight() const {
-      return min_wheel_right;
-    }
-
     inline void setDeltaT(double new_delta_t){
         m_delta_T = new_delta_t;
     }
@@ -134,7 +118,7 @@ namespace siar_controller {
 
     inline functions::RealVector getLastState() const {return last_state;}
 
-     //! @brief Applies the footprint in the altitude map
+    //! @brief Applies the footprint in the altitude map
     //! @param x X coord
     //! @param y Y coord
     //! @param th Theta angle
@@ -147,8 +131,6 @@ namespace siar_controller {
 
     double getWheelObstacleCost(double x, double y, double th,
                                 const nav_msgs::OccupancyGrid& alt_map);
-
-    double applyFootprintTransition(double x, double y, double th, const nav_msgs::OccupancyGrid &alt_map, bool &collision, bool &collision_wheels);
 
     inline int point2index(double x, double y)
       {
@@ -173,14 +155,12 @@ namespace siar_controller {
     double m_divRes, origin_x, origin_y;
     int width; bool rotate; int total_points;
     int positive_obs, negative_obs;
-    double min_wheel_left, min_wheel_right;
     double cost_wheels;
 
     double m_w_dist, m_w_safe; // Different weights. Respectively: Distance to commanded velocity, safety, collision penalty
     double orig_m_w_dist, orig_m_w_safe; // Different weights. Respectively: Distance to commanded velocity, safety, collision penalty
 
-    bool consider_two_wheels; // Flags: two_wheels: if true considers two wheels when turning in an intersection
-					     // Body: checks the body of the platform for positive obstacles
+    // Body: checks the body of the platform for positive obstacles
 
     RobotCharacteristics m_model;
 
@@ -188,8 +168,7 @@ namespace siar_controller {
 
     functions::RealVector last_state;
 
-
-    //! @brief Actualizes the value of linear and angular velocities according to the model of the vehicle
+    //! @brief Updates the value of linear and angular velocities according to the model of the vehicle
     //! @param v Linear velocity (in-out) (m/s)
     //! @param w Angular velocity (in-out) (rad/s)
     //! @param dt Step time (s)
@@ -207,8 +186,6 @@ namespace siar_controller {
       width = alt_map.info.width;
       total_points = alt_map.info.height * width;
     }
-
-
   };
 
 CommandEvaluator::CommandEvaluator(double w_dist, double w_safe, double T, const RobotCharacteristics &model, double delta_T, SiarFootprint *footprint_p):footprint(NULL), footprint_params(NULL)
@@ -231,7 +208,6 @@ CommandEvaluator::CommandEvaluator(ros::NodeHandle& pn):m_model(pn),footprint(NU
   pn.param("T", m_T, 3.0);
   pn.param("positive_obs", positive_obs, 127);
   pn.param("negative_obs", negative_obs, -127);
-  pn.param("consider_two_wheels", consider_two_wheels, true); // If true --> considers the cost of two wheels when turning in a intersection (if not only considers the one that remains in the floor)
   footprint_params = new SiarFootprint(pn);
   orig_m_w_dist = m_w_dist;
   orig_m_w_safe = m_w_safe;
