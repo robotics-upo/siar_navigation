@@ -30,6 +30,6 @@ K_metrica: 0.0001,            # weight value to angular distance
 astar_waypoint_bias: 0.75,          # probability of sampling a guided waypoint
 astar_waypoint_count: 100,       # number of waypoints to generate with A*
 astar_waypoint_tolerance: 0.6,    # distance tolerance to consider a waypoint reached
-astar_waypoint_dev: 2.0,          # maximum deviation from the A* path when sampling waypoints
+astar_waypoint_dev: 1.5,          # maximum deviation from the A* path when sampling waypoints
 }
 

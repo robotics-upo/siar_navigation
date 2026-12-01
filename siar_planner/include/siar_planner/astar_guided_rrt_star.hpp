@@ -22,6 +22,7 @@ protected:
 private:
   AStar a_star_;
   std::vector<NodeState> guided_states_;
+  int guide_size;
   double waypoint_bias_;
   double waypoint_tolerance_;
   double curr_x_, curr_y_;
@@ -100,6 +101,7 @@ double AStarGuidedRRTStar::resolve(
   for (const AStarNode& node : astar_path) {
     states.push_back(node.st);
   }
+  guide_size = states.size();
 
   const std::size_t sample_count = std::min(
     states.size(), static_cast<std::size_t>(waypoint_count_));
@@ -134,22 +136,19 @@ NodeState AStarGuidedRRTStar::getSampleState(int iteration)
   }
 
   if (!guided_states_.empty() && dis(gen) < waypoint_bias_) {
-    NodeState randomState;
+    static NodeState randomState;
     randomState.state.resize(3);
-    const std::size_t index = static_cast<std::size_t>(
-      dis(gen) * 3 + point_index_);
+    int index = point_index_;
     marker_color = 2; // Waypoint sample
-    while (1) {
-      randomState.state[0] = guided_states_[std::min(index, guided_states_.size() - 1)].state[0];
-      randomState.state[1] = guided_states_[std::min(index, guided_states_.size() - 1)].state[1];
-      randomState.state[0] += dis(gen)*dev - half_dev;  //set random value for each state variable
-      randomState.state[1] += dis(gen)*dev - half_dev;  //set random value for each state variable
-      randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
+    randomState.state[0] = guided_states_[std::min(index, guide_size - 1)].state[0];
+    randomState.state[1] = guided_states_[std::min(index, guide_size - 1)].state[1];
+    randomState.state[0] += dis(gen)*dev - half_dev;  //set random value for each state variable
+    randomState.state[1] += dis(gen)*dev - half_dev;  //set random value for each state variable
+    randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
 
-      if (!m.isCollision(randomState)) {
-        return randomState;
-      }
-    }
+      // if (!m.isCollision(randomState)) {
+    return randomState;
+      // }
   }
   marker_color = 0; // Random sample
   return RRTStar::getSampleState(iteration);
