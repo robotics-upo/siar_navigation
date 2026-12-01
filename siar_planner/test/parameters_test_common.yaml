@@ -20,19 +20,16 @@ positive_obs: 127,
 negative_obs: -127,
 
 ## Parameters used to find and label dead nodes 
+consider_dead_nodes: false,
 num_delete_parents: 3,        # number or node that child_node go back to star a new branch of the tree 
-same_node_dist: 0.003,        # If we try to expand a node and there is already another with less distance that same_node_dist --> not a candidate
+same_node_dist: 0.03,        # If we try to expand a node and there is already another with less distance that same_node_dist --> not a candidate
 
 ## Weight value for the angular distance in the distance metric
 K_metrica: 0.0001,            # weight value to angular distance
 
-## Parameters to change the performance of TRANSITION ALGORITHMS
-K_normal:  1000000000,        # normalization constant
-Temp_init: 0.000001,          # initial value of temperature
-alfa: 4,                      # constant to increase the temperature 
-alfa2: 4,                     # value to decrease the temperature
-nFailmax: 10,                 # maximum value of failed transition tests before increasing the temperature
-Cost_max_transition: 500000,  # max allowed value for a trajectory in a transition test
-
+astar_waypoint_bias: 0.75,          # probability of sampling a guided waypoint
+astar_waypoint_count: 100,       # number of waypoints to generate with A*
+astar_waypoint_tolerance: 0.6,    # distance tolerance to consider a waypoint reached
+astar_waypoint_dev: 2.0,          # maximum deviation from the A* path when sampling waypoints
 }
 

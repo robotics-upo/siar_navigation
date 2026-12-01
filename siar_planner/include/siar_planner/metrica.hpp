@@ -42,7 +42,6 @@ double Metrica::metrica3D (const NodeState &s1, const NodeState &s2){
     metrica = distance + K_metrica * dif_angle;
 
     return metrica;
-
 }
 
 double Metrica::getAngDist(double a, double b) const {

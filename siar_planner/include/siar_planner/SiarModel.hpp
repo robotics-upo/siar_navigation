@@ -52,9 +52,9 @@ public:
     return ret_val;
   }
 
-  inline void decreaseWheels(double decrement, double last_wheel) {
-    double m_w = m_ce.getMinWheelLeft() - decrement; // Decrease the minimum allowed wheel on the floor 
-  }
+  // inline void decreaseWheels(double decrement, double last_wheel) {
+  //   double m_w = m_ce.getMinWheelLeft() - decrement; // Decrease the minimum allowed wheel on the floor 
+  // }
 
   inline double getWidth(double command) {
     if (command < 0.0) 
@@ -204,13 +204,6 @@ public:
     state = candidate;
     return true;
   }
-  
-  inline void setMinWheel(double v) {
-    
-    m_ce.setMinWheelLeft(v);
-    m_ce.setMinWheelRight(v);
-  }
-  
   inline double getWorldMaxX() const{
     return m_world.info.resolution * m_world.info.height * 0.5;
   }

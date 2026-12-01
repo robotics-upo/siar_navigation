@@ -39,7 +39,7 @@ protected:
   //new functions
   void expandNode(const NodeState& q_rand, RRTNode* q_near, int relaxation_mode = 0);
   NodeState getSampleState(int iteration) override;
-  RRTNode* getNearestNode(NodeState q_rand, bool consider_dead = false) override;
+  //RRTNode* getNearestNode(NodeState q_rand) override;
   double stateDistance(const NodeState& a, const NodeState& b);
   double sampleWidthCommand();
   NodeState withWidthCommand(NodeState state, double command);
@@ -65,6 +65,7 @@ RRTStar::RRTStar(ros::NodeHandle &nh, ros::NodeHandle &pnh)
     rewire_radius = cellsize_m;
   }
   pnh.param("rrtstar_safety_weight", safety_weight, safety_weight);
+  
   if (!std::isfinite(safety_weight) || safety_weight < 0.0 || safety_weight > 1.0) {
     ROS_WARN("rrtstar_safety_weight must be in [0, 1]; clamping its value");
     safety_weight = std::isfinite(safety_weight)
@@ -88,23 +89,23 @@ NodeState RRTStar::getSampleState(int iteration)
   return withWidthCommand(RRT::getSampleState(iteration), width_command);
 }
 
-RRTNode* RRTStar::getNearestNode(NodeState q_rand, bool consider_dead)
-{
-  RRTNode* nearest = NULL;
-  double nearest_distance = std::numeric_limits<double>::infinity();
-  for (RRTNode* node : nodes) {
-    if (node->dead && !consider_dead) {
-      continue;
-    }
+// RRTNode* RRTStar::getNearestNode(NodeState q_rand)
+// {
+//   RRTNode* nearest = NULL;
+//   double nearest_distance = std::numeric_limits<double>::infinity();
+//   for (RRTNode* node : nodes) {
+//     if (node->dead && !consider_dead) {
+//       continue;
+//     }
 
-    const double distance = stateDistance(q_rand, node->st);
-    if (distance < nearest_distance) {
-      nearest = node;
-      nearest_distance = distance;
-    }
-  }
-  return nearest;
-}
+//     const double distance = stateDistance(q_rand, node->st);
+//     if (distance < nearest_distance) {
+//       nearest = node;
+//       nearest_distance = distance;
+//     }
+//   }
+//   return nearest;
+// }
 
 double RRTStar::stateDistance(const NodeState& a, const NodeState& b)
 {
@@ -223,9 +224,11 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
     while (cont < n_iter && !got_to_goal) { 
     
       NodeState q_rand = getSampleState(cont);
+
+      publishRandomMarker(q_rand);
       RRTNode *q_near = getNearestNode(q_rand);
       if (q_near == NULL){
-        q_near = getNearestNode(q_rand, true);  
+        continue;  
       }
       expandNode(q_rand, q_near, relax);
       cont++;
@@ -246,7 +249,6 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
 }
 
 void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mode){
-  RRTNode q_new;
   struct Candidate {
     NodeState state;
     double command_lin;
@@ -257,17 +259,15 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     double wheel_cost;
   };
   std::vector<Candidate> candidates;
-  if (K > 0) {
-    candidates.reserve(static_cast<std::size_t>(K));
-  }
+  candidates.reserve(static_cast<std::size_t>(command_list.size()));
+  
   double min_distance = std::numeric_limits<double>::infinity();
   double max_distance = 0.0;
   bool ret_transition = false; 
   bool is_dead = true;
   RRTNode q_try;
-  for (int i = 0; i < K; i++) {   //Are generate K different nodes (4) with different STATES to evaluate !!
+  for (auto command:command_list) {
     NodeState st = q_near->st;
-    geometry_msgs::Twist command = m.generateRandomCommand(); //generate a random command of velocity
     cost_wheels_Qnew = m.integrate(st, command, delta_t);
     if (cost_wheels_Qnew < 0.0){
       continue;
@@ -278,8 +278,8 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     q_try.st = st;
     q_try.cost = cost_wheels_Qnew + wheel_cost;
 
-    RRTNode *near_ = getNearestNode(st, true);
-    double d = 0.2;
+    RRTNode *near_ = getNearestNode(st);
+    double d = 0.0;
     if (near_ != NULL) {
       d = stateDistance(near_->st, st);
     }
@@ -303,6 +303,21 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     } 
   }
   if (candidates.empty()) {
+    q_near->dead = true;
+    auto it = std::find(nodes.begin(), nodes.end(), q_near);
+    int cont = 0;
+    while (cont < num_delete_parents) {
+      RRTNode* parent = (*it)->parent;
+      if (parent != NULL) {
+        parent->dead = true;
+        cont++;
+      } else 
+      {
+        break;
+      }
+    }
+
+
     const bool width_directions[] = {false, true};
     for (bool increase_width : width_directions) {
       NodeState st = q_near->st;
@@ -310,8 +325,8 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
         continue;
       }
 
-      RRTNode* near_ = getNearestNode(st, true);
-      if (near_ != NULL && stateDistance(near_->st, st) <= 0.01) {
+      RRTNode* near_ = getNearestNode(st);
+      if (near_ != NULL || stateDistance(near_->st, st) <= 0.01) {
         continue;
       }
 
@@ -352,6 +367,7 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
         q_new.command_ang = candidate.command_ang;
         q_new.command_mot = candidate.command_mot;
         q_new.cost = candidate.edge_cost;
+        is_new_node = true;
       }
     }
   }
@@ -383,14 +399,6 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
       rewire(new_node, q_near, rewire_radius);
     }
   } 
-  else if (is_dead) {
-    q_near->dead = true;
-    RRTNode *curr = q_near->parent;
-    int cont = 0;
-    for (;curr != NULL && cont < num_delete_parents; cont++, curr = q_near->parent) {
-      curr->dead = true;
-    }
-  }
 }
 
 void RRTStar::rewire(RRTNode* q_new, RRTNode* q_near, double radius){

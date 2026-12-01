@@ -10,6 +10,7 @@ Panels:
         - /Marker2
         - /Marker3
         - /MarkerArray1
+        - /Marker4
       Splitter Ratio: 0.5
     Tree Height: 713
   - Class: rviz/Selection
@@ -95,15 +96,15 @@ Visualization Manager:
       Marker Topic: /path_marker
       Name: MarkerArray
       Namespaces:
-        footprint: true
+        {}
       Queue Size: 100
       Value: true
     - Class: rviz/Marker
       Enabled: true
-      Marker Topic: /tree1_marker
+      Marker Topic: /random_marker
       Name: Marker
       Namespaces:
-        treeStar: true
+        random: true
       Queue Size: 100
       Value: true
   Enabled: true

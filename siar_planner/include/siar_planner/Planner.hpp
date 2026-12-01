@@ -33,9 +33,6 @@ public:
   virtual int getGraphSize() = 0;
 
   RRTNode goal_node, start_node;
-  std::list<NodeState> randomTree;
-  visualization_msgs::Marker randomTreeMarker(const std::list< NodeState > randomTree);
-
   inline void resetMarker() {
       randomMarker.points.clear();
   }
@@ -74,6 +71,41 @@ protected:
   ros::Publisher random_pub;
   visualization_msgs::Marker randomMarker;
   geometry_msgs::Point ptrandom;
+
+  int marker_color = 0;
+
+  inline void publishRandomMarker(NodeState randomState) {
+      randomMarker.pose.position.x = randomState.state[0];
+      randomMarker.pose.position.y = randomState.state[1];
+      randomMarker.lifetime = ros::Duration(2.0);
+      randomMarker.header.stamp = ros::Time::now();
+      randomMarker.ns = "random";
+      randomMarker.scale.x = 0.1;
+      randomMarker.scale.y = 0.1;
+      randomMarker.scale.z = 0.1;
+      randomMarker.header.seq++;
+
+      if (marker_color == 0) {
+          randomMarker.color.r = 0.2;
+          randomMarker.color.g = 1.0;
+          randomMarker.color.b = 0.2;
+          randomMarker.color.a = 1.0;
+      }
+      else if (marker_color == 1) {
+          randomMarker.color.r = 1.0;
+          randomMarker.color.g = 0.2;
+          randomMarker.color.b = 0.2;
+          randomMarker.color.a = 1.0;
+      }
+      else if (marker_color == 2) {
+          randomMarker.color.r = 0.2;
+          randomMarker.color.g = 0.2;
+          randomMarker.color.b = 1.0;
+          randomMarker.color.a = 1.0;
+      }
+
+      random_pub.publish(randomMarker);
+  }
   
 };
 
@@ -182,8 +214,10 @@ void Planner::initMarker() {
   randomMarker.pose.orientation.w = 1.0;
   randomMarker.id = 0;
   randomMarker.ns = "random";
-  randomMarker.type = visualization_msgs::Marker::POINTS;
+  randomMarker.type = visualization_msgs::Marker::SPHERE;
   randomMarker.scale.x = 0.02;
+  randomMarker.scale.y = 0.02;
+  randomMarker.scale.z = 0.02;
   // Points are green
   visualization_msgs::Marker::_color_type color;
   randomMarker.action = visualization_msgs::Marker::ADD;
@@ -203,12 +237,6 @@ NodeState Planner::getRandomState() {
     randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
 
     if (!m.isCollision(randomState)) {
-      randomTree.push_back(randomState);
-      ptrandom.x = randomState.state[0];
-      ptrandom.y = randomState.state[1];
-      randomMarker.points.push_back(ptrandom);
-      randomMarker.lifetime = ros::Duration(0);
-      random_pub.publish(randomMarker);
       return randomState;
     }
   }
@@ -246,39 +274,6 @@ visualization_msgs::MarkerArray Planner::getPathMarker(const std::list< RRTNode 
   }
   return ret;
 }
-
-
-visualization_msgs::Marker Planner::randomTreeMarker(const std::list<NodeState> randomTree)
-{
-  visualization_msgs::Marker m;
-  m.header.frame_id = this->m.getFrameID();
-  m.header.stamp = ros::Time::now();
-  m.ns = "random";
-  // m.action = visualization_msgs::Marker::DELETEALL;
-  m.pose.orientation.w = 1.0;
-  m.id = 0;
-  m.points.clear();
-  m.type = visualization_msgs::Marker::POINTS;
-  m.scale.x = 0.05;
-  // Points are green
-  visualization_msgs::Marker::_color_type color;
-  m.color.b=0.2;
-  m.color.a=1.0;
-  m.color.g=1.0;
-  m.color.r=0.2;
-  geometry_msgs::Point pt;
-
-  int cont = 0;
-   for (auto n : randomTree) {
-       pt.x = n.state[0];
-       pt.y = n.state[1];
-       m.points.push_back(pt); 
-   }
-
-  m.lifetime = ros::Duration(2);
-  return m;
-}
-
 
 double Planner::retCostPath(const std::list< RRTNode >& path){
   double ret = 0;

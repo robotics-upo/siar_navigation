@@ -43,13 +43,16 @@ protected:
   virtual std::list<RRTNode> getPath();
   virtual NodeState getSampleState(int iteration);
 
-  virtual RRTNode* getNearestNode(NodeState q_rand, bool consider_dead = false);
+  virtual RRTNode* getNearestNode(NodeState q_rand);
 
   virtual void getCommandList(); // Generate a list of commands to expand the tree
 
   ros::Publisher tree1_pub;
   visualization_msgs::Marker tree1Marker;
   geometry_msgs::Point ptree1;
+
+  RRTNode q_new;
+  bool consider_dead = false;
 
   Metrica metrica;  
 };
@@ -58,6 +61,7 @@ RRT::RRT(ros::NodeHandle &nh, ros::NodeHandle &pnh):Planner(nh,pnh), metrica(nh,
 {
   tree1_pub = nh.advertise<visualization_msgs::Marker>("tree1_marker", 2, true);
   getCommandList();
+  pnh.param("consider_dead_nodes", consider_dead, consider_dead);
   // ROS_INFO("n_iter = %d \t K: %d \t", n_iter, K); 
 }
 
@@ -120,7 +124,8 @@ double RRT::resolve(NodeState start, NodeState goal, std::list<RRTNode>& path)
       NodeState q_rand = getSampleState(cont);
       RRTNode *q_near = getNearestNode(q_rand);  
       if (q_near == NULL){
-        q_near = getNearestNode(q_rand, true);
+        continue;
+
       }
       expandNode(q_rand, q_near, relax);
       cont++;
@@ -130,7 +135,8 @@ double RRT::resolve(NodeState start, NodeState goal, std::list<RRTNode>& path)
       path = getPath(); 
       ret_val = 1;
       ROS_INFO("Iteration %d. Solution found", relax);
-    }
+    } else
+      relax++;
 
   }
   std::cout << "Numero de nodos en grafo: " << nodes.size() <<std::endl;
@@ -146,7 +152,7 @@ NodeState RRT::getSampleState(int iteration)
 }
 
 
-RRTNode* RRT::getNearestNode(NodeState q_rand, bool consider_dead) {
+RRTNode* RRT::getNearestNode(NodeState q_rand) {
   RRTNode *q_near = NULL; 
   double dist = std::numeric_limits<double>::infinity(); 
   double new_dist;
@@ -164,7 +170,6 @@ RRTNode* RRT::getNearestNode(NodeState q_rand, bool consider_dead) {
 
 
 void RRT::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mode){
-  RRTNode q_new;
   double dist = std::numeric_limits<double>::infinity(); 
   double new_dist;
   bool is_new_node = false;
@@ -177,8 +182,8 @@ void RRT::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mo
     if (cost < 0.0) {  // Collision
       } 
     else {
-      RRTNode *near_ = getNearestNode(st, true);
-      double d = 0.2;
+      RRTNode *near_ = getNearestNode(st);
+      double d = 0.001;
       
       if (near_ != NULL) {
         d = metrica.metrica3D(near_->st, st);
@@ -204,8 +209,9 @@ void RRT::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mo
     ptree1.y = q_new.st.state[1];
     tree1Marker.ns = "tree1M";
     tree1Marker.points.push_back(ptree1);
-    tree1Marker.lifetime = ros::Duration(3);
+    tree1Marker.lifetime = ros::Duration(0);
     tree1_pub.publish(tree1Marker); 
+    tree1Marker.scale.x = tree1Marker.scale.y = 0.05,
     
     isGoal(q_new.st);
     if(got_to_goal){
@@ -254,7 +260,7 @@ visualization_msgs::Marker RRT::getGraphMarker()
   m.id = 0;
   m.points.clear();
   m.type = visualization_msgs::Marker::POINTS;
-  m.scale.x = 0.05;
+  m.scale.x = m.scale.y = 0.05;
   visualization_msgs::Marker::_color_type color;
   color.r = 1.0;
   color.b = 0;
@@ -282,9 +288,6 @@ void RRT::getCommandList() {
   command_list.clear();
   geometry_msgs::Twist command;
 
-  command.linear.x = 0.35; // Random linear velocity between -1 and 1
-  command.angular.z = 0; // Random angular velocity between -1 and 1
-
   command.linear.x = 0.25; // Random linear velocity between -1 and 1
   command.angular.z = 0; // Random angular velocity between -1 and 1
   command_list.push_back(command);
@@ -311,16 +314,6 @@ void RRT::getCommandList() {
   command.angular.z = -0.2; // Random angular velocity between -1 and 1
   command_list.push_back(command);
   command.angular.z = -0.3; // Random angular velocity between -1 and 1
-  command_list.push_back(command);
-
-  command.linear.x = 0.15; // Random linear velocity between -1 and 1
-  command.angular.z = 0.1; // Random angular velocity between -1 and 1
-  command_list.push_back(command);
-  command.angular.z = 0.2; // Random angular velocity between -1 and 1
-  command_list.push_back(command);
-  command.angular.z = -0.1; // Random angular velocity between -1 and 1
-  command_list.push_back(command);
-  command.angular.z = -0.2; // Random angular velocity between -1 and 1
   command_list.push_back(command);
 }
 

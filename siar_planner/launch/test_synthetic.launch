@@ -1,7 +1,6 @@
 <?xml version="1.0"?>
 <launch>
   <arg name="debug" default="false"/>
-  <arg name="required" default="true"/>
   <arg name="parameters_common" default="parameters_test_common.yaml"/>
   <arg name="parameters_number" default="1"/>
   <arg name="parameters" default="parameters_test_$(arg parameters_number).yaml"/>
@@ -11,7 +10,7 @@
   <arg name="map" default="test_scenario_$(arg map_number).yaml"/>
   <arg name="planner_type" default="rrt"/>
   <arg name="n_tests" default="1"/>
-  <arg name="rrtstar_safety_weight" default="0.85"/>
+  <arg name="rrtstar_safety_weight" default="0.6"/>
 
   <!--Start the map server for the path planner-->
   <node name="map_server" pkg="map_server" type="map_server" args="$(find siar_planner)/test/$(arg map)" output="screen"/>
@@ -23,18 +22,18 @@
     <param name="positive_obstacle" value="127"/>
   </node> -->
   
-  <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" if="$(arg debug)" launch-prefix="xterm -e gdb --args" >
+  <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" if="$(arg debug)" launch-prefix="xterm -e gdb --args" required="true">
     <!-- <remap from="/altitude_map" to="/processed_costmap"/> -->
     <remap from="/altitude_map" to="/map"/>
     <rosparam file="$(find siar_planner)/test/$(arg parameters_common)" command="load"  /> 
     <rosparam file="$(find siar_planner)/test/$(arg parameters)" command="load"  /> 
     <rosparam file="$(find siar_planner)/test/$(arg problem)" command="load"  /> 
-    <param name="output_file" type="string" value="$(find siar_planner)/output_files/test_$(arg problem_number)_a_$(arg planner_type)_results.txt" />
+    <param name="output_file" type="string" value="$(find siar_planner)/output_files/test_$(arg problem_number)_a_$(arg planner_type)_results.txt"/>
     <param name="planner_type" value="$(arg planner_type)"/>
     <param name="n_tests" value="$(arg n_tests)"/>
     <param name="rrtstar_safety_weight" value="$(arg rrtstar_safety_weight)"/>
   </node>
-  <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" unless="$(arg debug)" required="$(arg required)" >
+  <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" unless="$(arg debug)" required="true" >
     <!-- <remap from="/altitude_map" to="/processed_costmap"/> -->
     <remap from="/altitude_map" to="/map"/>
     <rosparam file="$(find siar_planner)/test/$(arg parameters_common)" command="load"  /> 
