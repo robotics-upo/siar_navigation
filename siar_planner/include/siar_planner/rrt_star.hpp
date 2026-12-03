@@ -241,6 +241,7 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
     }
     else{   
       // TODO increase or decrease the wheels randomly
+      relax++;
       ROS_ERROR("RRTstar::resolve -->  could not find a path -->  starting iteration: %i", relax);    
     }
   }
@@ -284,7 +285,7 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
       d = stateDistance(near_->st, st);
     }
 
-    if (d > 0.01) {
+    if (d > 0.001) {
       Candidate candidate;
       candidate.state = st;
       candidate.command_lin = command.linear.x;
@@ -308,9 +309,20 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     int cont = 0;
     while (cont < num_delete_parents) {
       RRTNode* parent = (*it)->parent;
+      // fprintf(stderr,"Here\n");
       if (parent != NULL) {
         parent->dead = true;
         cont++;
+        // ptree1.x = q_new.st.state[0];
+        // ptree1.y = q_new.st.state[1];
+        // tree1Marker.ns = "tree1M";
+        // tree1Marker.points.push_back(ptree1);
+        // tree1Marker.scale.x = tree1Marker.scale.y = 0.3;
+        // tree1Marker.lifetime = ros::Duration(40);
+        // tree1Marker.color.r = 1.0;
+        // tree1Marker.color.b = 0.1;
+        // tree1_pub.publish(tree1Marker); 
+        
       } else 
       {
         break;
@@ -318,36 +330,39 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     }
 
 
-    const bool width_directions[] = {false, true};
-    for (bool increase_width : width_directions) {
-      NodeState st = q_near->st;
-      if (!m.changeWidthCommand(st, increase_width, min_width, max_width)) {
-        continue;
-      }
+    // const bool width_directions[] = {false, true};
+    const bool width_directions[] = {
+      false, true
+    };
+  //   for (bool increase_width : width_directions) {
+  //     NodeState st = q_near->st;
+  //     if (!m.changeWidthCommand(st, increase_width, min_width, max_width)) {
+  //       continue;
+  //     }
 
-      RRTNode* near_ = getNearestNode(st);
-      if (near_ != NULL || stateDistance(near_->st, st) <= 0.01) {
-        continue;
-      }
+  //     RRTNode* near_ = getNearestNode(st);
+  //     if (near_ != NULL || stateDistance(near_->st, st) <= 0.01) {
+  //       continue;
+  //     }
 
-      const double wheel_cost = m.costWheelsQnear(
-        st.state[0], st.state[1], st.state[2]);
-      Candidate candidate;
-      candidate.state = st;
-      candidate.command_lin = 0.0;
-      candidate.command_ang = 0.0;
-      candidate.command_mot = m.getWidthMotorCommand(st);
-      candidate.edge_cost = wheel_cost;
-      candidate.distance = stateDistance(q_rand, st);
-      candidate.wheel_cost = wheel_cost;
-      if (!std::isfinite(candidate.distance)) {
-        continue;
-      }
-      is_dead = false;
-      min_distance = std::min(min_distance, candidate.distance);
-      max_distance = std::max(max_distance, candidate.distance);
-      candidates.push_back(candidate);
-    }
+  //     const double wheel_cost = m.costWheelsQnear(
+  //       st.state[0], st.state[1], st.state[2]);
+  //     Candidate candidate;
+  //     candidate.state = st;
+  //     candidate.command_lin = 0.0;
+  //     candidate.command_ang = 0.0;
+  //     candidate.command_mot = m.getWidthMotorCommand(st);
+  //     candidate.edge_cost = wheel_cost;
+  //     candidate.distance = stateDistance(q_rand, st);
+  //     candidate.wheel_cost = wheel_cost;
+  //     if (!std::isfinite(candidate.distance)) {
+  //       continue;
+  //     }
+  //     is_dead = false;
+  //     min_distance = std::min(min_distance, candidate.distance);
+  //     max_distance = std::max(max_distance, candidate.distance);
+  //     candidates.push_back(candidate);
+  //   }
   }
   bool is_new_node = !candidates.empty();
   if (is_new_node) {
@@ -375,6 +390,10 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     ptree1.x = q_new.st.state[0];
     ptree1.y = q_new.st.state[1];
     tree1Marker.ns = "treeStar";
+    tree1Marker.color.r = 0.1;
+    tree1Marker.color.b = 1;
+    tree1Marker.scale.x = 0.05;
+    tree1Marker.scale.y = 0.05;
     tree1Marker.points.push_back(ptree1);
     tree1Marker.lifetime = ros::Duration(40);
     tree1_pub.publish(tree1Marker); 

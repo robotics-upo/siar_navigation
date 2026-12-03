@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <launch>
-  <arg name="map" default="test_scenario_1.yaml"/>
+  <arg name="map" default="test_scenario_3.yaml"/>
   <arg name="filename" default="processed_map"/>
   <arg name="exp_decay" default="40"/>
   <arg name="positive_obstacle" default="127"/>

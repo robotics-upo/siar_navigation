@@ -1,0 +1,15 @@
+image: test_scenario_3.png
+resolution: 0.02
+origin: [-5.25, -5.0, 0.0]
+free_thresh: 0.1
+negate: 1
+mode: raw
+occupied_thresh: 0.55
+
+
+# image: test_scenario_3.pgm
+# resolution: 0.02
+# origin: [-5.25, -5.0, 0.0]
+# free_thresh: 0.1
+# negate: 0
+# occupied_thresh: 0.65

@@ -15,6 +15,8 @@ find_package(catkin REQUIRED COMPONENTS
   tf2
 )
 
+find_package(OpenMP)
+
 find_library(ANN_LIB NAMES ann)
 IF(${ANN_LIB} STREQUAL "ANN_LIB-NOTFOUND")
   message(FATAL_ERROR "ANN library not found!\nTry 'sudo apt-get install libann-dev'\n")
@@ -147,6 +149,10 @@ target_link_libraries(process_node
   ${catkin_LIBRARIES}
   ann
 )
+if(OPENMP_FOUND)
+  set_target_properties(process_node PROPERTIES COMPILE_FLAGS "${OpenMP_CXX_FLAGS}")
+  target_link_libraries(process_node ${OpenMP_CXX_LIBRARIES})
+endif()
 
 
 add_executable(raw_map_saver src/raw_costmap_saver.cpp)

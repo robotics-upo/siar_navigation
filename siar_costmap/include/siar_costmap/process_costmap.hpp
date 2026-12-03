@@ -6,6 +6,7 @@
 #include <ANN/ANN.h>
 #include <iostream>
 #include <siar_costmap/siarcostmap.hpp>
+#include <unordered_set>
 
 class ProcessCostmap
 {
@@ -25,7 +26,7 @@ public:
             m_positiveObs = SC_POSITIVE_OBS;
         if (!lnh.getParam("negative_obstacle", m_negativeObs))
             m_negativeObs = SC_NEGATIVE_OBS;
-        m_costmapPub = nh.advertise<nav_msgs::OccupancyGrid>("/processed_costmap", 1);
+        m_costmapPub = nh.advertise<nav_msgs::OccupancyGrid>("/processed_costmap", 1, true);
         m_costmapSub = nh.subscribe("/costmap", 2, &ProcessCostmap::costmapReceived, this);
     }
 
@@ -37,6 +38,11 @@ public:
       {
         for(int j=0; j < m_costmap.info.width; j++, k++)
         {
+          static std::unordered_set<int> s;
+          if (s.find(m_costmap.data[k]) == s.end()) {
+            printf("%d ", m_costmap.data[k]);
+            s.insert(m_costmap.data[k]);
+          }
             if(m_costmap.data[k] == m_positiveObs || m_costmap.data[k] == m_negativeObs) {
                 struct PointPix a;
                 a.x = i;
@@ -53,9 +59,6 @@ public:
     //   ANNkd_tree* kdTree = new ANNkd_tree(obsPts, obstacles.size(), 2);
     ANNbruteForce* kdTree = new ANNbruteForce(obsPts, obstacles.size(), 2);
 
-      ANNpoint queryPt = annAllocPt(2);
-      ANNidxArray nnIdx = new ANNidx[1];
-      ANNdistArray dists = new ANNdist[1];
       float C = log(127.0/0.1)/m_expDecay;
       for(int i=0; i < obstacles.size(); i++)
       {
@@ -64,22 +67,38 @@ public:
       }
       ROS_INFO("ProcessCostmap: performing decay");
 
-      for(int i=0, k=0; i<m_costmap.info.height; i++)
+      #pragma omp parallel
       {
-          ROS_INFO("Row: %d", i);
-        for(int j=0; j<m_costmap.info.width; j++, k++)
-        {
-            if(m_costmap.data[k] != m_positiveObs && m_costmap.data[k] != m_negativeObs) {
-                // Compute distance to closest obstacle
-                queryPt[0] = i;
-                queryPt[1] = j;
-                kdTree->annkSearch(queryPt, 1, nnIdx, dists);
-                // Evaluate the cost
+        ANNpoint queryPt = annAllocPt(2);
+        ANNidxArray nnIdx = new ANNidx[1];
+        ANNdistArray dists = new ANNdist[1];
 
-                m_costmap.data[k] = (int)(100.0*exp(-C*sqrt(dists[0])));
-                // std::cout << "Writing: " << (int)m_costmap.data[k] << "\t" << dists[0] << "\n";
-            }
+        #pragma omp for
+        for(int i=0; i<m_costmap.info.height; i++)
+        {
+          ROS_INFO("Row: %d", i);
+          const int rowOffset = i * m_costmap.info.width;
+          for(int j=0; j<m_costmap.info.width; j++)
+          {
+            const int k = rowOffset + j;
+            if(m_costmap.data[k] == m_positiveObs) {
+              m_costmap.data[k] = SC_POSITIVE_OBS;
+            } else if(m_costmap.data[k] == m_negativeObs) {
+              m_costmap.data[k] = SC_NEGATIVE_OBS;
+            } else {
+              // Compute distance to closest obstacle
+              queryPt[0] = i;
+              queryPt[1] = j;
+              kdTree->annkSearch(queryPt, 1, nnIdx, dists);
+              // Evaluate the cost
+              m_costmap.data[k] = (int)(100.0*exp(-C*sqrt(dists[0])));
+            } 
+          }
         }
+
+        annDeallocPt(queryPt);
+        delete[] nnIdx;
+        delete[] dists;
       }
     }
     m_costmapPub.publish(m_costmap);
