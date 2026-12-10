@@ -1,9 +1,9 @@
 {
 ## Parameters to set PLANNER performance
 samp_goal_rate: 10,           # RRT based algorithms will sample the goal (or the closest tree node) one out of 10 times
-goal_gap_m: 0.1,              # maximum distance tolerance to find the goal
+goal_gap_m: 0.25,              # maximum distance tolerance to find the goal
 goal_gap_rad: 0.4 ,           # maximum angle tolerance to find the goal 
-n_rounds: 50,                 # total number of rounds to make grow the tree
+n_rounds: 100,                 # total number of rounds to make grow the tree
 n_iter: 100,                  # number expand calls in each round
 K: 14,                        # number of random commands tried in the expand calls
 
@@ -21,15 +21,16 @@ negative_obs: -127,
 
 ## Parameters used to find and label dead nodes 
 consider_dead_nodes: false,
-num_delete_parents: 3,        # number or node that child_node go back to star a new branch of the tree 
-same_node_dist: 0.0000025,        # If we try to expand a node and there is already another with less distance that same_node_dist --> not a candidate
+num_delete_parents: 10,        # number or node that child_node go back to star a new branch of the tree 
+same_node_dist: 0.000025,        # If we try to expand a node and there is already another with less distance that same_node_dist --> not a candidate
 
 ## Weight value for the angular distance in the distance metric
-K_metrica: 0.00001,            # weight value to angular distance
+K_metrica: 0.05,            # weight value to angular distance
 
 astar_waypoint_bias: 0.75,          # probability of sampling a guided waypoint
-astar_waypoint_count: 100,       # number of waypoints to generate with A*
+astar_waypoint_count: 10,       # number of waypoints to generate with A*
 astar_waypoint_tolerance: 0.6,    # distance tolerance to consider a waypoint reached
 astar_waypoint_dev: 1.8,          # maximum deviation from the A* path when sampling waypoints
+rrtstar_safety_weight: 0.92,          # weight value to safety cost in the cost function of RRT*
 }
 

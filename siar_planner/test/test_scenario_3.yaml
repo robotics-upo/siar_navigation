@@ -8,7 +8,7 @@
 
 
 image: test_scenario_3.pgm
-resolution: 0.02
+resolution: 0.015
 origin: [-5.25, -5.0, 0.0]
 free_thresh: 0.2
 negate: 0

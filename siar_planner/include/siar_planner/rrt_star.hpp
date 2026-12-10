@@ -174,13 +174,17 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   const double start_width_command = m.getWidthMotorCommand(start);
   const double goal_width_command = goal.state.size() > 3
     ? m.getWidthMotorCommand(goal) : start_width_command;
-  if (!m.setWidthMotorRef(start_width_command) ||
-      m.isCollision(start) ||
-      !m.setWidthMotorRef(goal_width_command) ||
-      m.isCollision(goal)) {
-    ROS_ERROR("RRTStar::resolve --> The goal or the starting point is not valid");
+  if (!m.setWidthMotorRef(start_width_command) ||  m.isCollision(start)) {
+    ROS_ERROR("RRTStar::resolve --> The starting point is not valid");
     return -3.0;
   }
+  if ( !m.setWidthMotorRef(goal_width_command) ||
+      m.isCollision(goal)) {
+    ROS_ERROR("RRTStar::resolve --> The goal point is not valid");
+    return -4.0;
+      }
+
+
   m.setWidthMotorRef(start_width_command);
 
   if (start.state.size() < 4) {
@@ -219,7 +223,7 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   tree1Marker.color.g=0.2;
   tree1Marker.points.clear();
   
-  while (relax < n_rounds && !got_to_goal){ 
+  while (relax < n_rounds && !got_to_goal && ros::ok()) { 
     int cont = 0; 
     while (cont < n_iter && !got_to_goal) { 
     
