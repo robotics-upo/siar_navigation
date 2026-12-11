@@ -3,7 +3,7 @@
   <arg name="map" default="sewer_2.yaml"/>
   <arg name="filename" default="processed_map"/>
   <arg name="exp_decay" default="40"/>
-  <arg name="positive_obstacle" default="-1"/>
+  <arg name="positive_obstacle" default="0"/>
   <arg name="negative_obstacle" default="-128"/>
 
   <!--Start the map server for the path planner-->
