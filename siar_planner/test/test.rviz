@@ -72,7 +72,7 @@ Visualization Manager:
       Marker Topic: /tree1_marker
       Name: Marker
       Namespaces:
-        treeStar: true
+        {}
       Queue Size: 100
       Value: true
     - Class: rviz/Marker
@@ -96,7 +96,7 @@ Visualization Manager:
       Marker Topic: /path_marker
       Name: MarkerArray
       Namespaces:
-        footprint: true
+        {}
       Queue Size: 100
       Value: true
     - Class: rviz/Marker
@@ -104,7 +104,7 @@ Visualization Manager:
       Marker Topic: /random_marker
       Name: Marker
       Namespaces:
-        random: true
+        {}
       Queue Size: 100
       Value: true
     - Alpha: 0.699999988079071
@@ -152,16 +152,16 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 16.466615676879883
+      Distance: 45.005672454833984
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 8.496346473693848
-        Y: -1.1999022960662842
-        Z: -0.21106818318367004
+        X: 5.812392234802246
+        Y: -6.9207072257995605
+        Z: -0.5014529228210449
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
