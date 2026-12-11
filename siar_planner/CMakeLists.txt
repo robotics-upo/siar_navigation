@@ -24,6 +24,9 @@ find_package(catkin REQUIRED COMPONENTS
   siar_costmap
   genmsg actionlib_msgs actionlib
 )
+find_package(OpenMP REQUIRED)
+
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
 
 
 add_action_files(DIRECTORY action FILES PassFork.action)

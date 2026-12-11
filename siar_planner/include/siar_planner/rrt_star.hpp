@@ -13,6 +13,7 @@
 
 #include <functions/functions.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iterator>
 #include <math.h>
@@ -30,6 +31,9 @@ public:
   
   
   virtual double resolve(NodeState start, NodeState goal, std::list<RRTNode>& path);    
+  double resolve(
+    NodeState start, NodeState goal, std::list<RRTNode>& path,
+    std::atomic<bool>* stop_requested);
   
   
 protected:
@@ -159,6 +163,13 @@ inline void RRTStar::clear()
 
 double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& path)
 {
+  return resolve(start, goal, path, NULL);
+}
+
+double RRTStar::resolve(
+  NodeState start, NodeState goal, std::list<RRTNode>& path,
+  std::atomic<bool>* stop_requested)
+{
   clear(); 
 
   if (!m.isInit()) {
@@ -223,9 +234,11 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   tree1Marker.color.g=0.2;
   tree1Marker.points.clear();
   
-  while (relax < n_rounds && !got_to_goal && ros::ok()) { 
+  while (relax < n_rounds && !got_to_goal && ros::ok() &&
+         (!stop_requested || !stop_requested->load(std::memory_order_acquire))) {
     int cont = 0; 
-    while (cont < n_iter && !got_to_goal) { 
+    while (cont < n_iter && !got_to_goal &&
+           (!stop_requested || !stop_requested->load(std::memory_order_acquire))) {
     
       NodeState q_rand = getSampleState(cont);
 
@@ -241,9 +254,14 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
     if(got_to_goal){ 
       path = getPath(); 
       ret_val = 1;
+      if (stop_requested) {
+        stop_requested->store(true, std::memory_order_release);
+      }
       ROS_INFO("Iteration %d. Solution found", relax);
-    }
-    else{   
+    } else if (stop_requested &&
+               stop_requested->load(std::memory_order_acquire)) {
+      break;
+    } else {
       // TODO increase or decrease the wheels randomly
       relax++;
       ROS_ERROR("RRTstar::resolve -->  could not find a path -->  starting iteration: %i", relax);    

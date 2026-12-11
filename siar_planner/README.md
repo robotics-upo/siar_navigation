@@ -46,6 +46,23 @@ The A* route is required: if A* cannot produce a path, the hybrid returns
 `-4.0` and does not start RRT*. Existing `rrt` and `rrtstar` planner types
 remain available.
 
+## CForest
+
+`CForest` computes one A* reference route, then runs multiple independent
+`AStarGuidedRRTStar` instances concurrently with OpenMP using that shared route.
+It returns the first successful path and requests cancellation of the remaining
+planners. The default instance and thread
+count is four; configure it with `cforest_threads`:
+
+```bash
+roslaunch siar_planner test_synthetic.launch \
+  planner_type:=cforest cforest_threads:=6
+```
+
+The forest also supports `planner_type:=cforest` in the simulation planner
+node. Each instance has its own RRT* tree and map/model objects; only one A*
+search is performed for the shared reference route.
+
 This is an integration with the ROS package's occupancy-grid, motion, and
 collision models, not a feature-for-feature port of
 `Planificador_SIAR/Planificador_A_RRT_estrella.py`. In particular, it does not
