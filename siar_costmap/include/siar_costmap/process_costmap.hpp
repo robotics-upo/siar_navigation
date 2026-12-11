@@ -34,6 +34,7 @@ public:
     nav_msgs::OccupancyGrid m_costmap = *orig_costmap;
     std::vector<struct PointPix> obstacles;
     int k = 0;
+    int n_pos = 0, n_neg = 0;
     for(int i=0; i < m_costmap.info.height; i++)
       {
         for(int j=0; j < m_costmap.info.width; j++, k++)
@@ -48,10 +49,15 @@ public:
                 a.x = i;
                 a.y = j;
                 obstacles.push_back(a);
+                if (m_costmap.data[k] == m_positiveObs) {
+                    n_pos++;
+                } else {
+                    n_neg++;
+                }
             }
         }
       }
-    ROS_INFO("ProcessCostmap: obstacles detected: %lu", obstacles.size());
+    ROS_INFO("ProcessCostmap: positive obstacles: %d. negative obstacles: %d", n_pos, n_neg);
     // Build the object positions array
     if ( m_expDecay > 0.0 && obstacles.size() > 0) {
       ANNpointArray obsPts = annAllocPts(obstacles.size(), 2);
@@ -66,6 +72,7 @@ public:
         obsPts[i][1] = obstacles[i].y;
       }
       ROS_INFO("ProcessCostmap: performing decay");
+
 
       #pragma omp parallel
       {
