@@ -61,7 +61,7 @@ double CForest::resolve(
   std::size_t first_solution_index = planners_.size();
   if (!reference_a_star_.isInit()) {
     if (m.isInit()) {
-      reference_a_star_.setMap(m.getMap());
+      reference_a_star_.setMap(m.getMap()); 
     } else {
       ROS_ERROR("CForest::resolve: map model is not initialized");
       return -2.0;

@@ -1,5 +1,5 @@
 image: test_scenario_4.pgm
-resolution: 0.010000
+resolution: 0.0125000
 origin: [-10.000000, -20.000000, 0.000000]
 negate: 0
 occupied_thresh: 0.65

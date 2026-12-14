@@ -28,7 +28,7 @@ same_node_dist: 0.000025,        # If we try to expand a node and there is alrea
 K_metrica: 0.05,            # weight value to angular distance
 
 astar_waypoint_bias: 0.75,          # probability of sampling a guided waypoint
-astar_waypoint_count: 10,       # number of waypoints to generate with A*
+astar_waypoint_count: 30,       # number of waypoints to generate with A*
 astar_waypoint_tolerance: 0.6,    # distance tolerance to consider a waypoint reached
 astar_waypoint_dev: 1.8,          # maximum deviation from the A* path when sampling waypoints
 rrtstar_safety_weight: 0.92,          # weight value to safety cost in the cost function of RRT*

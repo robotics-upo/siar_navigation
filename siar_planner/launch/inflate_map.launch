@@ -16,7 +16,7 @@
     <param name="positive_obstacle" value="$(arg positive_obstacle)"/>
   </node>
   
-  <node pkg="siar_costmap" name="raw_map_saver" type="raw_map_saver" args="-f $(arg filename)">
+  <node pkg="siar_costmap" name="raw_map_saver" type="raw_map_saver" args="-f $(find siar_planner)/$(arg filename)">
     <remap from="/map" to="/processed_costmap"/>
   </node>
   
