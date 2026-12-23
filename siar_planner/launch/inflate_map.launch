@@ -1,10 +1,10 @@
 <?xml version="1.0"?>
 <launch>
-  <arg name="map" default="test_scenario_1.yaml"/>
+  <arg name="map" default="sewer_2.yaml"/>
   <arg name="filename" default="processed_map"/>
   <arg name="exp_decay" default="40"/>
-  <arg name="positive_obstacle" default="127"/>
-  <arg name="negative_obstacle" default="-127"/>
+  <arg name="positive_obstacle" default="0"/>
+  <arg name="negative_obstacle" default="-128"/>
 
   <!--Start the map server for the path planner-->
   <node name="map_server" pkg="map_server" type="map_server" args="$(find siar_planner)/test/$(arg map)" output="screen"/>
@@ -16,7 +16,7 @@
     <param name="positive_obstacle" value="$(arg positive_obstacle)"/>
   </node>
   
-  <node pkg="siar_costmap" name="raw_map_saver" type="raw_map_saver" args="-f $(arg filename)">
+  <node pkg="siar_costmap" name="raw_map_saver" type="raw_map_saver" args="-f $(find siar_planner)/$(arg filename)">
     <remap from="/map" to="/processed_costmap"/>
   </node>
   

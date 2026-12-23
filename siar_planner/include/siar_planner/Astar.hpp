@@ -37,6 +37,7 @@ public:
 
   void setMap(const nav_msgs::OccupancyGrid& map) {
     map_ = map;
+    buildCenterline();
     map_init_ = true;
   }
 
@@ -89,8 +90,7 @@ AStar::AStar(ros::NodeHandle& nh, ros::NodeHandle& pnh)
 
 void AStar::mapCallback(const nav_msgs::OccupancyGridConstPtr& msg)
 {
-  map_ = *msg;
-  map_init_ = true;
+  setMap(*msg);
 }
 
 void AStar::clear()
@@ -141,7 +141,7 @@ double AStar::getPath(NodeState start, NodeState goal, std::list<AStarNode>& pat
     return -2.0;
   }
 
-  buildCenterline();
+  
   const int start_cell = getCellID(start);
   const int goal_cell = getCellID(goal);
   if (!isNegativeCell(start_cell) || !isNegativeCell(goal_cell)) {

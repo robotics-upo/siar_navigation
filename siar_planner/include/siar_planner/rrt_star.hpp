@@ -13,6 +13,7 @@
 
 #include <functions/functions.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iterator>
 #include <math.h>
@@ -30,6 +31,9 @@ public:
   
   
   virtual double resolve(NodeState start, NodeState goal, std::list<RRTNode>& path);    
+  double resolve(
+    NodeState start, NodeState goal, std::list<RRTNode>& path,
+    std::atomic<bool>* stop_requested);
   
   
 protected:
@@ -159,6 +163,13 @@ inline void RRTStar::clear()
 
 double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& path)
 {
+  return resolve(start, goal, path, NULL);
+}
+
+double RRTStar::resolve(
+  NodeState start, NodeState goal, std::list<RRTNode>& path,
+  std::atomic<bool>* stop_requested)
+{
   clear(); 
 
   if (!m.isInit()) {
@@ -174,13 +185,17 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   const double start_width_command = m.getWidthMotorCommand(start);
   const double goal_width_command = goal.state.size() > 3
     ? m.getWidthMotorCommand(goal) : start_width_command;
-  if (!m.setWidthMotorRef(start_width_command) ||
-      m.isCollision(start) ||
-      !m.setWidthMotorRef(goal_width_command) ||
-      m.isCollision(goal)) {
-    ROS_ERROR("RRTStar::resolve --> The goal or the starting point is not valid");
+  if (!m.setWidthMotorRef(start_width_command) ||  m.isCollision(start)) {
+    ROS_ERROR("RRTStar::resolve --> The starting point is not valid");
     return -3.0;
   }
+  if ( !m.setWidthMotorRef(goal_width_command) ||
+      m.isCollision(goal)) {
+    ROS_ERROR("RRTStar::resolve --> The goal point is not valid");
+    return -4.0;
+      }
+
+
   m.setWidthMotorRef(start_width_command);
 
   if (start.state.size() < 4) {
@@ -219,9 +234,11 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
   tree1Marker.color.g=0.2;
   tree1Marker.points.clear();
   
-  while (relax < n_rounds && !got_to_goal){ 
+  while (relax < n_rounds && !got_to_goal && ros::ok() &&
+         (!stop_requested || !stop_requested->load(std::memory_order_acquire))) {
     int cont = 0; 
-    while (cont < n_iter && !got_to_goal) { 
+    while (cont < n_iter && !got_to_goal &&
+           (!stop_requested || !stop_requested->load(std::memory_order_acquire))) {
     
       NodeState q_rand = getSampleState(cont);
 
@@ -237,10 +254,16 @@ double RRTStar::resolve(NodeState start, NodeState goal, std::list<RRTNode>& pat
     if(got_to_goal){ 
       path = getPath(); 
       ret_val = 1;
+      if (stop_requested) {
+        stop_requested->store(true, std::memory_order_release);
+      }
       ROS_INFO("Iteration %d. Solution found", relax);
-    }
-    else{   
+    } else if (stop_requested &&
+               stop_requested->load(std::memory_order_acquire)) {
+      break;
+    } else {
       // TODO increase or decrease the wheels randomly
+      relax++;
       ROS_ERROR("RRTstar::resolve -->  could not find a path -->  starting iteration: %i", relax);    
     }
   }
@@ -284,7 +307,7 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
       d = stateDistance(near_->st, st);
     }
 
-    if (d > 0.01) {
+    if (d > 0.001) {
       Candidate candidate;
       candidate.state = st;
       candidate.command_lin = command.linear.x;
@@ -308,9 +331,20 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     int cont = 0;
     while (cont < num_delete_parents) {
       RRTNode* parent = (*it)->parent;
+      // fprintf(stderr,"Here\n");
       if (parent != NULL) {
         parent->dead = true;
         cont++;
+        // ptree1.x = q_new.st.state[0];
+        // ptree1.y = q_new.st.state[1];
+        // tree1Marker.ns = "tree1M";
+        // tree1Marker.points.push_back(ptree1);
+        // tree1Marker.scale.x = tree1Marker.scale.y = 0.3;
+        // tree1Marker.lifetime = ros::Duration(40);
+        // tree1Marker.color.r = 1.0;
+        // tree1Marker.color.b = 0.1;
+        // tree1_pub.publish(tree1Marker); 
+        
       } else 
       {
         break;
@@ -318,36 +352,39 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     }
 
 
-    const bool width_directions[] = {false, true};
-    for (bool increase_width : width_directions) {
-      NodeState st = q_near->st;
-      if (!m.changeWidthCommand(st, increase_width, min_width, max_width)) {
-        continue;
-      }
+    // const bool width_directions[] = {false, true};
+    const bool width_directions[] = {
+      false, true
+    };
+  //   for (bool increase_width : width_directions) {
+  //     NodeState st = q_near->st;
+  //     if (!m.changeWidthCommand(st, increase_width, min_width, max_width)) {
+  //       continue;
+  //     }
 
-      RRTNode* near_ = getNearestNode(st);
-      if (near_ != NULL || stateDistance(near_->st, st) <= 0.01) {
-        continue;
-      }
+  //     RRTNode* near_ = getNearestNode(st);
+  //     if (near_ != NULL || stateDistance(near_->st, st) <= 0.01) {
+  //       continue;
+  //     }
 
-      const double wheel_cost = m.costWheelsQnear(
-        st.state[0], st.state[1], st.state[2]);
-      Candidate candidate;
-      candidate.state = st;
-      candidate.command_lin = 0.0;
-      candidate.command_ang = 0.0;
-      candidate.command_mot = m.getWidthMotorCommand(st);
-      candidate.edge_cost = wheel_cost;
-      candidate.distance = stateDistance(q_rand, st);
-      candidate.wheel_cost = wheel_cost;
-      if (!std::isfinite(candidate.distance)) {
-        continue;
-      }
-      is_dead = false;
-      min_distance = std::min(min_distance, candidate.distance);
-      max_distance = std::max(max_distance, candidate.distance);
-      candidates.push_back(candidate);
-    }
+  //     const double wheel_cost = m.costWheelsQnear(
+  //       st.state[0], st.state[1], st.state[2]);
+  //     Candidate candidate;
+  //     candidate.state = st;
+  //     candidate.command_lin = 0.0;
+  //     candidate.command_ang = 0.0;
+  //     candidate.command_mot = m.getWidthMotorCommand(st);
+  //     candidate.edge_cost = wheel_cost;
+  //     candidate.distance = stateDistance(q_rand, st);
+  //     candidate.wheel_cost = wheel_cost;
+  //     if (!std::isfinite(candidate.distance)) {
+  //       continue;
+  //     }
+  //     is_dead = false;
+  //     min_distance = std::min(min_distance, candidate.distance);
+  //     max_distance = std::max(max_distance, candidate.distance);
+  //     candidates.push_back(candidate);
+  //   }
   }
   bool is_new_node = !candidates.empty();
   if (is_new_node) {
@@ -375,6 +412,10 @@ void RRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxatio
     ptree1.x = q_new.st.state[0];
     ptree1.y = q_new.st.state[1];
     tree1Marker.ns = "treeStar";
+    tree1Marker.color.r = 0.1;
+    tree1Marker.color.b = 1;
+    tree1Marker.scale.x = 0.05;
+    tree1Marker.scale.y = 0.05;
     tree1Marker.points.push_back(ptree1);
     tree1Marker.lifetime = ros::Duration(40);
     tree1_pub.publish(tree1Marker); 

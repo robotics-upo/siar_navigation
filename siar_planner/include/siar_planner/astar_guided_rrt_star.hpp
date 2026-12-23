@@ -5,14 +5,22 @@
 #include "siar_planner/rrt_star.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <memory>
 #include <vector>
 
 class AStarGuidedRRTStar : public RRTStar
 {
 public:
   AStarGuidedRRTStar(ros::NodeHandle &nh, ros::NodeHandle &pnh);
+  AStarGuidedRRTStar(ros::NodeHandle &nh, ros::NodeHandle &pnh, bool create_astar);
 
   double resolve(NodeState start, NodeState goal, std::list<RRTNode>& path) override;
+  double resolveWithGuide(
+    NodeState start, NodeState goal, std::list<RRTNode>& path,
+    const std::vector<NodeState>& reference_path,
+    std::atomic<bool>* stop_requested);
+  void reset();
 
   virtual void expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mode) override;
 
@@ -20,8 +28,9 @@ protected:
   NodeState getSampleState(int iteration) override;
 
 private:
-  AStar a_star_;
+  std::unique_ptr<AStar> a_star_;
   std::vector<NodeState> guided_states_;
+  int guide_size;
   double waypoint_bias_;
   double waypoint_tolerance_;
   double curr_x_, curr_y_;
@@ -32,7 +41,15 @@ private:
 };
 
 AStarGuidedRRTStar::AStarGuidedRRTStar(ros::NodeHandle &nh, ros::NodeHandle &pnh)
-  : RRTStar(nh, pnh), a_star_(nh, pnh), waypoint_bias_(0.2), waypoint_count_(10)
+  : AStarGuidedRRTStar(nh, pnh, true)
+{
+}
+
+AStarGuidedRRTStar::AStarGuidedRRTStar(
+  ros::NodeHandle &nh, ros::NodeHandle &pnh, bool create_astar)
+  : RRTStar(nh, pnh),
+    a_star_(create_astar ? new AStar(nh, pnh) : NULL),
+    waypoint_bias_(0.2), waypoint_count_(10)
 {
   pnh.param("astar_waypoint_bias", waypoint_bias_, waypoint_bias_);
   pnh.param("astar_waypoint_count", waypoint_count_, waypoint_count_);
@@ -55,13 +72,21 @@ AStarGuidedRRTStar::AStarGuidedRRTStar(ros::NodeHandle &nh, ros::NodeHandle &pnh
 
 void AStarGuidedRRTStar::expandNode(const NodeState &q_rand, RRTNode *q_near, int relaxation_mode)
 {
+  const std::size_t node_count = nodes.size();
   RRTStar::expandNode(q_rand, q_near, relaxation_mode);
-  if (!guided_states_.empty()) {
+  if (!guided_states_.empty() &&
+      (nodes.size() > node_count || got_to_goal)) {
+    if (point_index_ < 0 ||
+        static_cast<std::size_t>(point_index_) >= guided_states_.size()) {
+      return;
+    }
+
     const NodeState& last_guided_state = guided_states_[point_index_];
     auto &s1 = q_new.st;
     auto &s2 = last_guided_state;
     auto d = pow(s1.state[0] - s2.state[0],2) + pow(s1.state[1] - s2.state[1],2);
-    if (d < waypoint_tolerance_ && point_index_ < guided_states_.size() - 2) {
+    if (d < waypoint_tolerance_ &&
+        static_cast<std::size_t>(point_index_) + 2 < guided_states_.size()) {
       ++point_index_;
       ROS_INFO("AStarGuidedRRTStar: Reached guided waypoint %d/%d", point_index_, (int)guided_states_.size());
     }
@@ -72,13 +97,15 @@ double AStarGuidedRRTStar::resolve(
   NodeState start, NodeState goal, std::list<RRTNode>& path)
 {
   path.clear();
-  guided_states_.clear();
-  clear();
- 
+  reset();
+  if (!a_star_) {
+    ROS_ERROR("AStarGuidedRRTStar::resolve: this instance has no A* planner");
+    return -2.0;
+  }
 
-  if (!a_star_.isInit()) {
+  if (!a_star_->isInit()) {
     if (m.isInit()) {
-      a_star_.setMap(m.getMap());
+      a_star_->setMap(m.getMap());
     } else {
       ROS_ERROR("AStarGuidedRRTStar::resolve: both A* and RRTStar map models are not initialized");
       ROS_ERROR("AStarGuidedRRTStar::resolve: A* map model is not initialized");
@@ -88,8 +115,7 @@ double AStarGuidedRRTStar::resolve(
   }
 
   std::list<AStarNode> astar_path;
-  point_index_ = 0;
-  const double astar_cost = a_star_.getPath(start, goal, astar_path);
+  const double astar_cost = a_star_->getPath(start, goal, astar_path);
   if (astar_cost < 0.0 || astar_path.empty()) {
     ROS_WARN("AStarGuidedRRTStar::resolve: A* could not find a route");
     return -4.0;
@@ -100,6 +126,25 @@ double AStarGuidedRRTStar::resolve(
   for (const AStarNode& node : astar_path) {
     states.push_back(node.st);
   }
+
+  return resolveWithGuide(start, goal, path, states, NULL);
+}
+
+double AStarGuidedRRTStar::resolveWithGuide(
+  NodeState start, NodeState goal, std::list<RRTNode>& path,
+  const std::vector<NodeState>& reference_path,
+  std::atomic<bool>* stop_requested)
+{
+  path.clear();
+  reset();
+  if (reference_path.empty()) {
+    ROS_WARN("AStarGuidedRRTStar::resolveWithGuide: reference path is empty");
+    return -4.0;
+  }
+
+  point_index_ = 0;
+  const std::vector<NodeState>& states = reference_path;
+  guide_size = states.size();
 
   const std::size_t sample_count = std::min(
     states.size(), static_cast<std::size_t>(waypoint_count_));
@@ -118,9 +163,15 @@ double AStarGuidedRRTStar::resolve(
     static_cast<unsigned int>(states.size()),
     static_cast<unsigned int>(guided_states_.size()));
 
-  const double result = RRTStar::resolve(start, goal, path);
+  const double result = RRTStar::resolve(start, goal, path, stop_requested);
   guided_states_.clear();
   return result;
+}
+
+void AStarGuidedRRTStar::reset()
+{
+  guided_states_.clear();
+  clear();
 }
 
 NodeState AStarGuidedRRTStar::getSampleState(int iteration)
@@ -136,20 +187,17 @@ NodeState AStarGuidedRRTStar::getSampleState(int iteration)
   if (!guided_states_.empty() && dis(gen) < waypoint_bias_) {
     NodeState randomState;
     randomState.state.resize(3);
-    const std::size_t index = static_cast<std::size_t>(
-      dis(gen) * 3 + point_index_);
+    int index = point_index_;
     marker_color = 2; // Waypoint sample
-    while (1) {
-      randomState.state[0] = guided_states_[std::min(index, guided_states_.size() - 1)].state[0];
-      randomState.state[1] = guided_states_[std::min(index, guided_states_.size() - 1)].state[1];
-      randomState.state[0] += dis(gen)*dev - half_dev;  //set random value for each state variable
-      randomState.state[1] += dis(gen)*dev - half_dev;  //set random value for each state variable
-      randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
+    randomState.state[0] = guided_states_[std::min(index, guide_size - 1)].state[0];
+    randomState.state[1] = guided_states_[std::min(index, guide_size - 1)].state[1];
+    randomState.state[0] += dis(gen)*dev - half_dev;  //set random value for each state variable
+    randomState.state[1] += dis(gen)*dev - half_dev;  //set random value for each state variable
+    randomState.state[2] = (dis(gen) * (max_yaw-min_yaw)) + min_yaw;
 
-      if (!m.isCollision(randomState)) {
-        return randomState;
-      }
-    }
+      // if (!m.isCollision(randomState)) {
+    return randomState;
+      // }
   }
   marker_color = 0; // Random sample
   return RRTStar::getSampleState(iteration);

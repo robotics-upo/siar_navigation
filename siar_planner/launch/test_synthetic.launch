@@ -10,7 +10,8 @@
   <arg name="map" default="test_scenario_$(arg map_number).yaml"/>
   <arg name="planner_type" default="rrt"/>
   <arg name="n_tests" default="1"/>
-  <arg name="rrtstar_safety_weight" default="0.6"/>
+  <arg name="rrtstar_safety_weight" default="0.8"/>
+  <arg name="cforest_threads" default="4"/>
 
   <!--Start the map server for the path planner-->
   <node name="map_server" pkg="map_server" type="map_server" args="$(find siar_planner)/test/$(arg map)" output="screen"/>
@@ -18,8 +19,8 @@
   <!-- <node name="process_costmap" pkg="siar_costmap" type="process_node" output="screen">
     <remap from="/costmap" to="/map"/>
     <param name="exp_decay" value="40"/>
-    <param name="negative_obstacle" value="-128"/>
-    <param name="positive_obstacle" value="127"/>
+    <param name="negative_obstacle" value="100"/>
+    <param name="positive_obstacle" value="-1"/>
   </node> -->
   
   <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" if="$(arg debug)" launch-prefix="xterm -e gdb --args" required="true">
@@ -32,9 +33,10 @@
     <param name="planner_type" value="$(arg planner_type)"/>
     <param name="n_tests" value="$(arg n_tests)"/>
     <param name="rrtstar_safety_weight" value="$(arg rrtstar_safety_weight)"/>
+    <param name="cforest_threads" value="$(arg cforest_threads)"/>
   </node>
-  <node name="planner_test" pkg="siar_planner" type="planner_test" output="screen" unless="$(arg debug)" required="true" >
-    <!-- <remap from="/altitude_map" to="/processed_costmap"/> -->
+  <node name="planner_test" pkg="siar_planner" type="planner_test"  unless="$(arg debug)" required="true" >
+    
     <remap from="/altitude_map" to="/map"/>
     <rosparam file="$(find siar_planner)/test/$(arg parameters_common)" command="load"  /> 
     <rosparam file="$(find siar_planner)/test/$(arg parameters)" command="load"  /> 
@@ -43,6 +45,7 @@
     <param name="planner_type" value="$(arg planner_type)"/>
     <param name="n_tests" value="$(arg n_tests)"/>
     <param name="rrtstar_safety_weight" value="$(arg rrtstar_safety_weight)"/>  
+    <param name="cforest_threads" value="$(arg cforest_threads)"/>
   </node>
   <node pkg="rviz" type="rviz" name="rviz" args="-d $(find siar_planner)/test/test.rviz"/>
    

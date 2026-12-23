@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 2.8.3)
 project(siar_costmap)
-set(CMAKE_BUILD_TYPE Debug)
+set(CMAKE_BUILD_TYPE Release)
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
@@ -14,6 +14,8 @@ find_package(catkin REQUIRED COMPONENTS
   tf
   tf2
 )
+
+find_package(OpenMP)
 
 find_library(ANN_LIB NAMES ann)
 IF(${ANN_LIB} STREQUAL "ANN_LIB-NOTFOUND")
@@ -147,6 +149,10 @@ target_link_libraries(process_node
   ${catkin_LIBRARIES}
   ann
 )
+if(OPENMP_FOUND)
+  set_target_properties(process_node PROPERTIES COMPILE_FLAGS "${OpenMP_CXX_FLAGS}")
+  target_link_libraries(process_node ${OpenMP_CXX_LIBRARIES})
+endif()
 
 
 add_executable(raw_map_saver src/raw_costmap_saver.cpp)

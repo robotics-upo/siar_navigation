@@ -508,7 +508,7 @@ double CommandEvaluator::getWheelObstacleCost(
     }
 
     const int cell_cost = alt_map.data[index];
-    total_cost += cell_cost < 0 ? 100.0 : std::min(cell_cost, 100);
+    total_cost += cell_cost < 0 ? 300.0 : std::min(cell_cost, 100);
   }
   return total_cost / wheels.size();
 }

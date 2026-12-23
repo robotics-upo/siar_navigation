@@ -2,6 +2,7 @@
 #include "siar_planner/rrt.hpp"
 #include "siar_planner/rrt_star.hpp"
 #include "siar_planner/astar_guided_rrt_star.hpp"
+#include "siar_planner/cforest.hpp"
 #include "ros/ros.h"
 #include <iostream>
 #include <sstream>
@@ -27,7 +28,12 @@ int main(int argc, char** argv){
   std::string planner_type;
   pnh.param("planner_type", planner_type, std::string("rrt"));
   
-  if (planner_type == "astar_rrtstar") {
+  if (planner_type == "cforest") {
+      int cforest_threads = 4;
+      pnh.param("cforest_threads", cforest_threads, cforest_threads);
+      ROS_INFO("Planner type: CForest (%d A*-guided RRTStar instances)", cforest_threads);
+      planner = new CForest(nh, pnh);
+  } else if (planner_type == "astar_rrtstar") {
       ROS_INFO("Planner type: A*-guided RRTStar");
       planner = new AStarGuidedRRTStar(nh, pnh);
   } else if (planner_type == "rrtstar") {

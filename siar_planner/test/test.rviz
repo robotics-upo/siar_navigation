@@ -96,7 +96,7 @@ Visualization Manager:
       Marker Topic: /path_marker
       Name: MarkerArray
       Namespaces:
-        {}
+        footprint: true
       Queue Size: 100
       Value: true
     - Class: rviz/Marker
@@ -106,6 +106,23 @@ Visualization Manager:
       Namespaces:
         random: true
       Queue Size: 100
+      Value: true
+    - Alpha: 0.699999988079071
+      Class: rviz/Map
+      Color Scheme: map
+      Draw Behind: false
+      Enabled: true
+      Name: Map
+      Topic: /processed_costmap
+      Unreliable: false
+      Use Timestamp: false
+      Value: true
+    - Class: rviz/Axes
+      Enabled: true
+      Length: 1
+      Name: Axes
+      Radius: 0.10000000149011612
+      Reference Frame: <Fixed Frame>
       Value: true
   Enabled: true
   Global Options:
@@ -135,25 +152,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz/Orbit
-      Distance: 10.919757843017578
+      Distance: 40.479610443115234
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 1.4446104764938354
-        Y: 3.1781351566314697
-        Z: -0.8641682863235474
+        X: 4.932466983795166
+        Y: -5.686026096343994
+        Z: -0.5790507793426514
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 1.4747964143753052
+      Pitch: 1.5697963237762451
       Target Frame: <Fixed Frame>
       Value: Orbit (rviz)
-      Yaw: 3.20039963722229
+      Yaw: 3.145399570465088
     Saved: ~
 Window Geometry:
   Displays:
@@ -172,4 +189,4 @@ Window Geometry:
     collapsed: false
   Width: 1854
   X: 66
-  Y: 0
+  Y: 32

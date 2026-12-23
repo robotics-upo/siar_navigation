@@ -1,4 +1,5 @@
 #include "siar_planner_action_server_simulation.hpp"
+#include "siar_planner/cforest.hpp"
 #include "ros/ros.h"
 
 using namespace std;
@@ -25,6 +26,10 @@ int main(int argc, char** argv) {
   } else if (planner_type == "rrt_star") {
     ROS_INFO("STARTING RRT* planner");
     SiarPlannerActionServer<RRTStar> spas(nh, pnh);
+    ros::spin();
+  } else if (planner_type == "cforest") {
+    ROS_INFO("STARTING CForest planner");
+    SiarPlannerActionServer<CForest> spas(nh, pnh);
     ros::spin();
   }
   
