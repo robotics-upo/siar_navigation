@@ -51,6 +51,8 @@ RUN usermod -aG dialout siar  && usermod -aG plugdev siar  && usermod -aG sudo s
 # For the real robots. Please see how to share USB from windows via usbipd
 RUN apt -y install usbutils udev ros-melodic-joy libann-dev
 
+# Additional packages for Montecarlo localization and sewer graph
+RUN apt -y install libgeotranz3-dev libdxflib-dev libgsl-dev
 
 USER siar
 
@@ -63,6 +65,8 @@ RUN mkdir -p ~/catkin_ws/src/ && cd ~/catkin_ws/src && git clone https://github.
 RUN cd ~/catkin_ws/src && git clone https://github.com/robotics-upo/siar_navigation.git && git clone https://github.com/robotics-upo/functions && git clone https://github.com/robotics-upo/siar_packages.git
 RUN cd ~/catkin_ws/ && source /opt/ros/melodic/setup.sh && catkin_make && catkin_make install
 RUN cd ~/catkin_ws/src && git clone -b melodic https://github.com/robotics-upo/siar_simulator.git
+RUN cd ~/catkin_ws/src && git clone https://github.com/robotics-upo/plane_detector.git
+RUN cd ~/catkin_ws/src && git clone https://github.com/robotics-upo/topological-montecarlo-localization.git
 
 RUN cd ~/catkin_ws  && source ~/catkin_ws/devel/setup.bash && catkin_make
 
